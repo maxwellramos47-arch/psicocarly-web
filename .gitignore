@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+
+# Entorno y Secretos (CRÍTICO)
+.env
+.env.*
+!.env.example
+
+# Base de datos local SQLite / Logs
+prisma/*.db
+prisma/*.db-journal
+*.log
+npm-debug.log*
+
+# Cobertura de pruebas
+coverage/
+
+# Archivos del sistema y del editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

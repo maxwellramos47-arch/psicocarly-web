@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>PsicoCarly - Atención Psicológica</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">
+      <img src="/img/logo.jpg" alt="PsicoCarla Logo" class="logo-img">
+      <div class="logo-text">
+        <span class="logo-title">PsicoCarly</span>
+        <span class="logo-subtitle">Salud Emocional y Bienestar</span>
+      </div>
+    </a>
+    <ul id="navLinks">
+      <li><a href="/" class="active">Inicio</a></li>
+      <li><a href="/contacto">Contacto</a></li>
+      <li><a href="/citas" id="navAppointmentsLink">Mis Citas</a></li>
+      <li><a href="/auth.html" id="authBtn" class="btn">Acceder</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div id="alertBox"></div>
+
+    <div class="card">
+      <h1>Consulta Psicológica Integral</h1>
+      <p>Espacio profesional enfocado en psicoterapia clínica para jóvenes y adultos, garantizando un ambiente seguro, confidencial y adaptado a tus necesidades.</p>
+      <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+        <a href="/citas" id="heroActionBtn" class="btn">Solicitar Hora</a>
+        <a href="/contacto" class="btn" style="background: transparent; color: var(--primary); border: 1px solid var(--primary);">Enviar Consulta</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Áreas de Atención</h2>
+      <ul style="list-style: disc; margin-left: 1.5rem; color: var(--muted); line-height: 2;">
+        <li>Terapia Cognitivo-Conductual y Enfoque Humanista</li>
+        <li>Manejo de Estrés, Ansiedad y Depresión</li>
+        <li>Acompañamiento y Desarrollo Personal</li>
+      </ul>
+    </div>
+  </main>
+
+  <script>
+    const authBtn = document.getElementById('authBtn');
+    const alertBox = document.getElementById('alertBox');
+    const navAppointmentsLink = document.getElementById('navAppointmentsLink');
+    const heroActionBtn = document.getElementById('heroActionBtn');
+
+    function showAlert(msg, isError = false) {
+      alertBox.innerHTML = `<div class="alert ${isError ? 'alert-error' : 'alert-success'}">${msg}</div>`;
+      setTimeout(() => { alertBox.innerHTML = ''; }, 3500);
+    }
+
+    function setBtnLoggedOut() {
+      authBtn.textContent = 'Acceder';
+      authBtn.className = 'btn';
+      authBtn.href = '/auth.html';
+      authBtn.onclick = null;
+      authBtn.removeAttribute('disabled');
+
+      if (navAppointmentsLink) navAppointmentsLink.textContent = 'Mis Citas';
+      if (heroActionBtn) heroActionBtn.textContent = 'Solicitar Hora';
+    }
+
+    function setBtnLoggedIn(role) {
+      authBtn.textContent = 'Cerrar Sesión';
+      authBtn.className = 'btn btn-danger';
+      authBtn.href = '#';
+
+      if (role === 'ADMIN') {
+        if (navAppointmentsLink) navAppointmentsLink.textContent = 'Panel Clínico';
+        if (heroActionBtn) heroActionBtn.textContent = 'Abrir Panel Clínico';
+      } else {
+        if (navAppointmentsLink) navAppointmentsLink.textContent = 'Mis Citas';
+        if (heroActionBtn) heroActionBtn.textContent = 'Solicitar Hora';
+      }
+
+      authBtn.onclick = async (e) => {
+        e.preventDefault();
+        authBtn.setAttribute('disabled', 'true');
+
+        try {
+          const res = await fetch('/api/auth/logout', { 
+            method: 'POST',
+            headers: { 'Cache-Control': 'no-cache' }
+          });
+          const data = await res.json();
+
+          showAlert(data.message || 'Sesión finalizada con éxito', false);
+          setBtnLoggedOut();
+
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        } catch (err) {
+          showAlert('Error al procesar el cierre de sesión', true);
+          setBtnLoggedOut();
+        }
+      };
+    }
+
+    fetch('/api/auth/me', { 
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' }
+    })
+      .then(res => {
+        if (res.ok) return res.json();
+        throw new Error('No autenticado');
+      })
+      .then(data => {
+        if (data && data.user) {
+          setBtnLoggedIn(data.user.role);
+        } else {
+          setBtnLoggedOut();
+        }
+      })
+      .catch(() => {
+        setBtnLoggedOut();
+      });
+  </script>
+</body>
+</html>

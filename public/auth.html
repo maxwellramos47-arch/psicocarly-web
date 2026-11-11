@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Acceso al Sistema</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .auth-toggle { display: flex; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border); }
+    .auth-toggle button { flex: 1; padding: 0.8rem; background: none; border: none; font-weight: 600; cursor: pointer; color: var(--muted); }
+    .auth-toggle button.active { color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">
+      <img src="/img/logo.jpg" alt="PsicoCarla Logo" class="logo-img">
+      <div class="logo-text">
+        <span class="logo-title">PsicoCarly</span>
+        <span class="logo-subtitle">Salud Emocional y Bienestar</span>
+      </div>
+    </a>
+    <ul>
+      <li><a href="/">Inicio</a></li>
+      <li><a href="/contacto">Contacto</a></li>
+      <li><a href="/citas">Mis Citas</a></li>
+    </ul>
+  </nav>
+
+  <main class="container" style="max-width: 480px;">
+    <div class="card">
+      <div class="auth-toggle">
+        <button id="tabLogin" class="active" onclick="switchTab('login')">Iniciar Sesión</button>
+        <button id="tabRegister" onclick="switchTab('register')">Registrarse</button>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Correo Electrónico</label>
+          <input type="email" id="loginEmail" required placeholder="correo@ejemplo.com">
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <div class="password-wrapper">
+            <input type="password" id="loginPassword" required placeholder="••••••••">
+            <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('loginPassword', this)" title="Mostrar contraseña">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn" style="width: 100%;">Ingresar</button>
+      </form>
+
+      <form id="registerForm" style="display: none;">
+        <div class="form-group">
+          <label>Nombre Completo</label>
+          <input type="text" id="regName" required placeholder="Juan Pérez">
+        </div>
+        <div class="form-group">
+          <label>Correo Electrónico</label>
+          <input type="email" id="regEmail" required placeholder="correo@ejemplo.com">
+        </div>
+        <div class="form-group">
+          <label>Contraseña (mínimo 8 caracteres, con mayúscula y número)</label>
+          <div class="password-wrapper">
+            <input type="password" id="regPassword" required placeholder="••••••••">
+            <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('regPassword', this)" title="Mostrar contraseña">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Confirmar Contraseña</label>
+          <div class="password-wrapper">
+            <input type="password" id="regPasswordConfirm" required placeholder="••••••••">
+            <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('regPasswordConfirm', this)" title="Mostrar contraseña">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn" style="width: 100%;">Crear Cuenta</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>

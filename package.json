@@ -1,0 +1,43 @@
+{
+  "name": "psicocarly-backend",
+  "version": "1.0.0",
+  "description": "Sistema de gestión clínica PsicoCarly con autenticación JWT, roles y seguridad",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "jest --runInBand --detectOpenHandles --forceExit",
+    "test:coverage": "jest --coverage",
+    "audit": "npm audit --audit-level=high",
+    "lint:prisma": "npx prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^10.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.4",
+    "prisma": "^5.22.0",
+    "supertest": "^7.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 10000
+  },
+  "overrides": {
+    "deepmerge": "4.3.1",
+    "jest-config": {
+      "deepmerge": "4.3.1"
+    },
+    "minimatch": "^11.0.1"
+  }
+}

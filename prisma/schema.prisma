@@ -1,0 +1,113 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// -------------------------------------------------------------
+// ENUMS DE PRODUCCIÓN
+// -------------------------------------------------------------
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING    // Cita solicitada en espera de confirmación clínica
+  CONFIRMED  // Cita aprobada clínicamente (habilitada para pago)
+  PAID       // Cita pagada y asegurada al 100%
+  EXPIRED    // Liberada automáticamente por no pagar 48h antes
+  CANCELLED  // Cancelada por el paciente o psicóloga
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REFUNDED
+}
+
+// -------------------------------------------------------------
+// MODELOS RELACIONALES
+// -------------------------------------------------------------
+model User {
+  id               String             @id @default(uuid())
+  email            String             @unique
+  name             String
+  password         String
+  role             Role               @default(USER)
+
+  // Datos clínicos requeridos para validez de consentimientos y avisos
+  rut              String?            @unique
+  phone            String?
+  birthDate        DateTime?
+  address          String?
+  profileCompleted Boolean            @default(false)
+
+  appointments     Appointment[]
+  documents        ClinicalDocument[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+}
+
+model Appointment {
+  id                String            @id @default(uuid())
+  title             String
+  description       String?
+  date              DateTime
+  status            AppointmentStatus @default(PENDING)
+  
+  // Control de Plazos y Liberación de Cupos
+  paymentDeadline   DateTime?
+  warningNoticeSent Boolean           @default(false)
+  expiredAt         DateTime?
+
+  userId            String
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payment           Payment?
+  document          ClinicalDocument?
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([date, status])
+}
+
+model Payment {
+  id                   String        @id @default(uuid())
+  amount               Int           @default(35000)
+  status               PaymentStatus @default(PENDING)
+  paymentMethod        String?
+  mercadoPagoPaymentId String?       @unique
+  mercadoPagoPrefId    String?
+  
+  appointmentId        String        @unique
+  appointment          Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  paidAt               DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+}
+
+model ClinicalDocument {
+  id            String       @id @default(uuid())
+  title         String       @default("Consentimiento Informado de Psicoterapia")
+  content       String       @db.Text
+  isSigned      Boolean      @default(false)
+  signatureData String?      @db.Text
+  signedAt      DateTime?
+  signerIp      String?
+  
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  appointmentId String?      @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}

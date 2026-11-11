@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Citas</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">
+      <img src="/img/logo.jpg" alt="PsicoCarla Logo" class="logo-img">
+      <div class="logo-text">
+        <span class="logo-title">PsicoCarly</span>
+        <span class="logo-subtitle">Salud Emocional y Bienestar</span>
+      </div>
+    </a>
+    <ul>
+      <li><a href="/">Inicio</a></li>
+      <li><a href="/contacto">Contacto</a></li>
+      <li><a href="/citas" class="active" id="navAppointmentsLink">Mis Citas</a></li>
+      <li><a href="#" id="logoutLink" class="btn btn-danger">Cerrar Sesión</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div id="userHeader" style="margin-bottom: 1.5rem;"></div>
+    <div id="alertBox"></div>
+
+    <div id="adminPanel" style="display: none;">
+      <div class="stats-grid">
+        <div class="stat-card warning">
+          <small>Solicitudes Pendientes</small>
+          <div class="number" id="statPending">0</div>
+        </div>
+        <div class="stat-card success">
+          <small>Citas Confirmadas</small>
+          <div class="number" id="statConfirmed">0</div>
+        </div>
+        <div class="stat-card">
+          <small>Pacientes Registrados</small>
+          <div class="number" id="statPatients">0</div>
+        </div>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('requests')">
+          Solicitudes por Aprobar <span class="tab-badge" id="badgePending">0</span>
+        </button>
+        <button class="tab-btn" onclick="switchAdminTab('agenda')">Agenda Completa</button>
+        <button class="tab-btn" onclick="switchAdminTab('patients')">Directorio de Pacientes</button>
+      </div>
+
+      <div class="card" id="tabRequests">
+        <h2>Solicitudes de Horas Pendientes</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Paciente</th>
+                <th>Contacto</th>
+                <th>Motivo</th>
+                <th>Decisión</th>
+              </tr>
+            </thead>
+            <tbody id="pendingRequestsList">
+              <tr><td colspan="5">Cargando solicitudes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="tabPatients" style="display: none;">
+        <h2>Directorio de Pacientes</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Correo Electrónico</th>
+                <th>Fecha de Registro</th>
+                <th>Total Citas</th>
+              </tr>
+            </thead>
+            <tbody id="patientsList">
+              <tr><td colspan="4">Cargando pacientes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="agendaCard">
+      <h2 id="agendaTitle">Mis Citas Agendadas</h2>
+      <div style="overflow-x: auto;">
+        <table id="appointmentsTable">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Motivo</th>
+              <th id="colUser" style="display: none;">Paciente</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentsList">
+            <tr><td colspan="5">Cargando citas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="newAppointmentCard">
+      <h2 id="formTitle">Solicitar Nueva Cita</h2>
+      <form id="appointmentForm">
+        <div class="form-group">
+          <label>Motivo o Tipo de Sesión</label>
+          <input type="text" id="appTitle" placeholder="Ej: Consulta Inicial o Sesión de Seguimiento" required>
+        </div>
+
+        <div class="form-group">
+          <label>Fecha de la Cita</label>
+          <input type="date" id="newAppDate" required>
+        </div>
+
+        <div class="form-group">
+          <label>Horarios Disponibles</label>
+          <div class="slots-grid" id="newSlotsContainer">
+            <p style="font-size: 0.85rem; color: var(--muted); grid-column: span 3;">
+              Elige una fecha para consultar la disponibilidad.
+            </p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Observaciones (Opcional)</label>
+          <textarea id="appDesc" rows="2" placeholder="Detalles adicionales para la sesión..."></textarea>
+        </div>
+
+        <button type="submit" class="btn" id="submitAppBtn" disabled>Agendar Cita</button>
+      </form>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="rescheduleModal">
+    <div class="modal-content">
+      <h3>Reprogramar Cita</h3>
+      <p style="font-size: 0.85rem; margin-bottom: 1rem;">Selecciona una nueva fecha y bloque horario disponible.</p>
+      
+      <div class="form-group">
+        <label>Fecha:</label>
+        <input type="date" id="modalDatePicker">
+      </div>
+
+      <label>Horarios disponibles:</label>
+      <div class="slots-grid" id="slotsContainer">
+        <p style="font-size: 0.85rem; color: var(--muted); grid-column: span 3;">Elige una fecha para ver horarios.</p>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeRescheduleModal()">Cancelar</button>
+        <button type="button" class="btn" id="confirmRescheduleBtn" disabled onclick="submitReschedule()">Confirmar Cambio</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/citas.js"></script>
+</body>
+</html>

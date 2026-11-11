@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Perfil Clínico - PsicoCarly</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">
+      <img src="/img/logo.jpg" alt="PsicoCarla Logo" class="logo-img">
+      <div class="logo-text">
+        <span class="logo-title">PsicoCarla</span>
+        <span class="logo-subtitle">Salud Emocional y Bienestar</span>
+      </div>
+    </a>
+    <ul id="navLinks">
+      <li><a href="/">Inicio</a></li>
+      <li><a href="/citas">Mis Citas</a></li>
+      <li><a href="/perfil.html" class="active">Mi Ficha</a></li>
+      <li><button id="logoutBtn" class="btn btn-sm btn-danger">Salir</button></li>
+    </ul>
+  </nav>
+
+  <div class="container">
+    <div id="alertBox"></div>
+
+    <div class="card">
+      <h2>Ficha de Identificación del Paciente</h2>
+      <p>Estos antecedentes son requeridos por normativa sanitaria para la validez de los consentimientos informados y la emisión de comprobantes de atención.</p>
+      
+      <form id="profileForm">
+        <div class="form-group">
+          <label>Nombre Completo</label>
+          <input type="text" id="profName" required>
+        </div>
+
+        <div class="form-group">
+          <label>Correo Electrónico (No modificable)</label>
+          <input type="email" id="profEmail" disabled style="opacity: 0.7; cursor: not-allowed;">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label>RUT / Identificación</label>
+            <input type="text" id="profRut" placeholder="12.345.678-9" required>
+          </div>
+          <div class="form-group">
+            <label>Teléfono de Contacto (WhatsApp)</label>
+            <input type="tel" id="profPhone" placeholder="+56912345678" required>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label>Fecha de Nacimiento</label>
+            <input type="date" id="profBirthDate" required>
+          </div>
+          <div class="form-group">
+            <label>Dirección / Comuna de Residencia</label>
+            <input type="text" id="profAddress" placeholder="Ej: Providencia, Santiago" required>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn">Guardar Ficha Clínica</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/perfil.js"></script>
+</body>
+</html>
