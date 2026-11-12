@@ -6,10 +6,10 @@ const { registerSchema, loginSchema } = require('../schemas/auth.schema');
 const prisma = new PrismaClient();
 
 const COOKIE_OPTIONS = {
-  httpOnly: true, // Impide que JS en el cliente acceda a la cookie (Protección total contra robo XSS)
-  secure: process.env.NODE_ENV === 'production', // true solo en HTTPS de producción
-  sameSite: 'strict', // Protección contra ataques CSRF
-  maxAge: 4 * 60 * 60 * 1000 // 4 horas
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  maxAge: 4 * 60 * 60 * 1000
 };
 
 const register = async (req, res, next) => {
@@ -56,11 +56,10 @@ const login = async (req, res, next) => {
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      process.env.JWT_SECRET || 'secret_dev_key',
+      { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
     );
 
-    // Guardar el token en la cookie segura httpOnly
     res.cookie('token', token, COOKIE_OPTIONS);
 
     res.status(200).json({
