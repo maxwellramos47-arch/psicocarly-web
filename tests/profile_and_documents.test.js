@@ -1,15 +1,43 @@
 const request = require('supertest');
 const app = require('../src/app');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
   let authCookie = '';
   const testUser = {
     name: 'Paciente Pruebas',
-    email: `paciente_${Date.now()}@test.com`,
+    email: 'paciente_pruebas_perfil@test.com',
     password: 'Password123'
+  };
+  const testRut = '12.345.678-9';
+
+  const cleanup = async () => {
+    try {
+      const existingUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: testUser.email },
+            { rut: testRut }
+          ]
+        }
+      });
+
+      if (existingUser) {
+        await prisma.clinicalDocument.deleteMany({
+          where: { userId: existingUser.id }
+        });
+        await prisma.user.delete({
+          where: { id: existingUser.id }
+        });
+      }
+    } catch (_) {
+    }
   };
 
   beforeAll(async () => {
+    await cleanup();
+
     await request(app)
       .post('/api/auth/register')
       .send(testUser);
@@ -22,6 +50,11 @@ describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
     if (setCookieHeader) {
       authCookie = setCookieHeader.map(c => c.split(';')[0]).join('; ');
     }
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await prisma.$disconnect();
   });
 
   it('Debe consultar el perfil del paciente sin exponer la contraseña', async () => {
@@ -75,7 +108,7 @@ describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
       .set('Cookie', authCookie)
       .send({
         name: 'Paciente Pruebas',
-        rut: '12.345.678-9',
+        rut: testRut,
         phone: '+56912345678',
         birthDate: '1995-05-15',
         address: 'Providencia, Santiago'
@@ -83,7 +116,7 @@ describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body.user.profileCompleted).toBe(true);
-    expect(res.body.user.rut).toBe('12.345.678-9');
+    expect(res.body.user.rut).toBe(testRut);
   });
 
   it('Debe permitir firmar el consentimiento una vez completada la ficha clínica', async () => {
@@ -101,7 +134,7 @@ describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
     expect(signRes.statusCode).toBe(200);
     expect(signRes.body.document.isSigned).toBe(true);
     expect(signRes.body.document).toHaveProperty('signedAt');
-    expect(signRes.body.document.content).toContain('12.345.678-9');
+    expect(signRes.body.document.content).toContain(testRut);
   });
 
   it('Debe impedir firmar dos veces el mismo documento (409 Conflict)', async () => {

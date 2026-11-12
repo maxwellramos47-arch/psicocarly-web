@@ -41,6 +41,10 @@ model User {
   password         String
   role             Role               @default(USER)
 
+  // Recuperación de credenciales
+  resetToken         String?            @unique
+  resetTokenExpires  DateTime?
+
   // Datos clínicos requeridos para validez de consentimientos y avisos
   rut              String?            @unique
   phone            String?

@@ -1,23 +1,33 @@
 const alertBox = document.getElementById('alertBox');
 
 function showAlert(msg, isError = true) {
+  if (!alertBox) return;
   alertBox.innerHTML = `<div class="alert ${isError ? 'alert-error' : 'alert-success'}">${msg}</div>`;
   setTimeout(() => { alertBox.innerHTML = ''; }, 6000);
 }
 
 function switchTab(tab) {
   const isLogin = tab === 'login';
-  document.getElementById('tabLogin').classList.toggle('active', isLogin);
-  document.getElementById('tabRegister').classList.toggle('active', !isLogin);
-  document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
-  document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
-  alertBox.innerHTML = '';
+  const tabLogin = document.getElementById('tabLogin');
+  const tabRegister = document.getElementById('tabRegister');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const forgotBox = document.getElementById('forgotPasswordBox');
+
+  if (tabLogin) tabLogin.classList.toggle('active', isLogin);
+  if (tabRegister) tabRegister.classList.toggle('active', !isLogin);
+  if (loginForm) loginForm.style.display = isLogin ? 'block' : 'none';
+  if (registerForm) registerForm.style.display = isLogin ? 'none' : 'block';
+  if (forgotBox) forgotBox.style.display = 'none';
+
+  if (alertBox) alertBox.innerHTML = '';
 }
 
 function togglePasswordVisibility(inputId, buttonElement) {
   const input = document.getElementById(inputId);
-  const isHidden = input.type === 'password';
+  if (!input) return;
 
+  const isHidden = input.type === 'password';
   input.type = isHidden ? 'text' : 'password';
 
   const iconEyeOpen = `
@@ -37,76 +47,140 @@ function togglePasswordVisibility(inputId, buttonElement) {
   buttonElement.title = isHidden ? 'Ocultar contraseña' : 'Mostrar contraseña';
 }
 
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  alertBox.innerHTML = '';
+const loginForm = document.getElementById('loginForm');
+if (loginForm) {
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (alertBox) alertBox.innerHTML = '';
 
-  try {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: document.getElementById('loginEmail').value.trim(),
-        password: document.getElementById('loginPassword').value
-      })
-    });
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('loginEmail').value.trim(),
+          password: document.getElementById('loginPassword').value
+        })
+      });
 
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.message || 'Error al iniciar sesión');
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Error al iniciar sesión');
+      }
+
+      window.location.href = '/citas';
+    } catch (err) {
+      showAlert(err.message, true);
+    }
+  });
+}
+
+const registerForm = document.getElementById('registerForm');
+if (registerForm) {
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (alertBox) alertBox.innerHTML = '';
+
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+
+    if (password.length < 8) {
+      showAlert('La contraseña debe tener mínimo 8 caracteres.', true);
+      return;
     }
 
-    window.location.href = '/citas';
-  } catch (err) {
-    showAlert(err.message, true);
-  }
-});
-
-document.getElementById('registerForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  alertBox.innerHTML = '';
-
-  const name = document.getElementById('regName').value.trim();
-  const email = document.getElementById('regEmail').value.trim();
-  const password = document.getElementById('regPassword').value;
-  const passwordConfirm = document.getElementById('regPasswordConfirm').value;
-
-  if (password.length < 8) {
-    showAlert('La contraseña debe tener mínimo 8 caracteres.', true);
-    return;
-  }
-
-  if (!/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    showAlert('La contraseña debe incluir al menos una letra mayúscula y un número.', true);
-    return;
-  }
-
-  if (password !== passwordConfirm) {
-    showAlert('Las contraseñas no coinciden. Por favor verifícalas.', true);
-    return;
-  }
-
-  try {
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      const errorMessage = data.message || (data.errors ? data.errors.join('. ') : 'Error al registrar usuario');
-      throw new Error(errorMessage);
+    if (!/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
+      showAlert('La contraseña debe incluir al menos una letra mayúscula y un número.', true);
+      return;
     }
 
-    showAlert('¡Cuenta creada exitosamente! Ya puedes iniciar sesión con tus credenciales.', false);
-    document.getElementById('registerForm').reset();
-    setTimeout(() => {
-      switchTab('login');
-      document.getElementById('loginEmail').value = email;
-    }, 1500);
-  } catch (err) {
-    showAlert(err.message, true);
-  }
-});
+    if (password !== passwordConfirm) {
+      showAlert('Las contraseñas no coinciden. Por favor verifícalas.', true);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        const errorMessage = data.message || (data.errors ? data.errors.join('. ') : 'Error al registrar usuario');
+        throw new Error(errorMessage);
+      }
+
+      showAlert('¡Cuenta creada exitosamente! Ya puedes iniciar sesión con tus credenciales.', false);
+      registerForm.reset();
+      setTimeout(() => {
+        switchTab('login');
+        const loginEmail = document.getElementById('loginEmail');
+        if (loginEmail) loginEmail.value = email;
+      }, 1500);
+    } catch (err) {
+      showAlert(err.message, true);
+    }
+  });
+}
+
+const forgotLink = document.getElementById('forgotPasswordLink');
+const cancelRecoveryBtn = document.getElementById('cancelRecoveryBtn');
+const sendRecoveryBtn = document.getElementById('sendRecoveryBtn');
+const forgotBox = document.getElementById('forgotPasswordBox');
+const recoveryEmailInput = document.getElementById('recoveryEmail');
+
+if (forgotLink && forgotBox) {
+  forgotLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    forgotBox.style.display = forgotBox.style.display === 'none' ? 'block' : 'none';
+    if (alertBox) alertBox.innerHTML = '';
+  });
+}
+
+if (cancelRecoveryBtn && forgotBox) {
+  cancelRecoveryBtn.addEventListener('click', () => {
+    forgotBox.style.display = 'none';
+    if (alertBox) alertBox.innerHTML = '';
+  });
+}
+
+if (sendRecoveryBtn && recoveryEmailInput && forgotBox) {
+  sendRecoveryBtn.addEventListener('click', async (e) => {
+    const btn = e.target;
+    const email = recoveryEmailInput.value.trim();
+
+    if (!email) {
+      showAlert('Por favor ingresa tu correo electrónico.', true);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+    if (alertBox) alertBox.innerHTML = '';
+
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'No se pudo procesar la solicitud');
+
+      showAlert(data.message, false);
+      recoveryEmailInput.value = '';
+      forgotBox.style.display = 'none';
+    } catch (err) {
+      showAlert(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar enlace';
+    }
+  });
+}
