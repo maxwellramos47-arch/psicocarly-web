@@ -172,6 +172,7 @@ function renderAppointmentsTable(appointments) {
   tbody.innerHTML = appointments.map(app => {
     const d = new Date(app.date);
     const dateFormatted = `${d.toLocaleDateString('es-CL')} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')} hrs`;
+    const hasDescription = app.description && app.description.trim().length >= 10;
 
     return `
       <tr>
@@ -183,6 +184,9 @@ function renderAppointmentsTable(appointments) {
           ${isAdmin && app.status === 'PENDING' ? `
             <button class="btn btn-sm" onclick="changeStatus('${app.id}', 'CONFIRMED')">Confirmar</button>
             <button class="btn btn-sm btn-danger" onclick="changeStatus('${app.id}', 'CANCELLED')">Rechazar</button>
+          ` : ''}
+          ${isAdmin && hasDescription ? `
+            <button class="btn btn-sm btn-secondary" onclick="openAiSummaryModal('${app.id}')">Resumir con IA</button>
           ` : ''}
           <button class="btn btn-sm btn-primary" onclick="openRescheduleModal('${app.id}')">Mover</button>
           <button class="btn btn-sm btn-danger" onclick="deleteAppointment('${app.id}')">Eliminar</button>
