@@ -20,7 +20,7 @@ function showAlert(msg, isError = true) {
 function isWeekend(dateStr) {
   const dateObj = new Date(`${dateStr}T12:00:00`);
   const day = dateObj.getDay();
-  return day === 0 || day === 6; // 0 = Domingo, 6 = Sábado
+  return day === 0 || day === 6;
 }
 
 async function checkAuthAndInit() {
@@ -50,7 +50,7 @@ async function checkAuthAndInit() {
       document.getElementById('colUser').style.display = 'table-cell';
       document.getElementById('agendaTitle').textContent = 'Agenda Global de Consultas';
       document.getElementById('formTitle').textContent = 'Agendar Hora para Paciente';
-      document.getElementById('agendaCard').style.display = 'none'; // Se muestra mediante la pestaña "Agenda Completa"
+      document.getElementById('agendaCard').style.display = 'none';
       loadPatients();
     } else {
       document.getElementById('agendaTitle').textContent = 'Mis Citas Agendadas';
@@ -115,6 +115,7 @@ function updateAdminDashboard(appointments) {
   pendingList.innerHTML = pending.map(app => {
     const d = new Date(app.date);
     const dateFormatted = `${d.toLocaleDateString('es-CL')} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')} hrs`;
+    const hasDescription = app.description && app.description.trim().length >= 10;
 
     return `
       <tr>
@@ -125,6 +126,7 @@ function updateAdminDashboard(appointments) {
         <td>
           <button class="btn btn-sm" onclick="changeStatus('${app.id}', 'CONFIRMED')">Aprobar</button>
           <button class="btn btn-sm btn-danger" onclick="changeStatus('${app.id}', 'CANCELLED')">Rechazar</button>
+          ${hasDescription ? `<button class="btn btn-sm btn-secondary" onclick="openAiSummaryModal('${app.id}')">Resumir con IA</button>` : ''}
         </td>
       </tr>
     `;
@@ -404,5 +406,64 @@ async function deleteAppointment(id) {
     showAlert(err.message);
   }
 }
+
+async function openAiSummaryModal(appointmentId) {
+  const modal = document.getElementById('aiSummaryModal');
+  const content = document.getElementById('aiSummaryContent');
+  const app = allAppointmentsCache.find(a => a.id === appointmentId);
+
+  if (!app || !app.description) {
+    showAlert('Esta solicitud no tiene observaciones para resumir.');
+    return;
+  }
+
+  modal.style.display = 'flex';
+  content.innerHTML = '<p>Analizando descripción con IA...</p>';
+
+  try {
+    const res = await fetch('/api/ai/summarize-note', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ description: app.description })
+    });
+
+    const json = await res.json();
+
+    if (!res.ok || !json.ok) {
+      content.innerHTML = `<p style="color: var(--danger);">${json.error || 'No se pudo generar el resumen.'}</p>`;
+      return;
+    }
+
+    const { resumen_claro, tema_principal, urgencia_sugerida, preguntas_sugeridas } = json.data;
+    const questionsHtml = (preguntas_sugeridas || [])
+      .map(q => `<li>${q}</li>`)
+      .join('');
+
+    content.innerHTML = `
+      <div style="margin-bottom: 0.75rem;">
+        <strong>Tema principal:</strong> ${tema_principal}<br>
+        <strong>Urgencia sugerida:</strong> <span style="text-transform: uppercase;">${urgencia_sugerida}</span>
+      </div>
+      <div style="margin-bottom: 0.75rem;">
+        <strong>Resumen claro:</strong>
+        <p style="margin: 0.25rem 0 0;">${resumen_claro}</p>
+      </div>
+      <div>
+        <strong>Preguntas sugeridas para la primera sesión:</strong>
+        <ul style="margin: 0.25rem 0 0 1.2rem;">${questionsHtml}</ul>
+      </div>
+    `;
+  } catch (err) {
+    console.error('Error al consultar resumen IA:', err);
+    content.innerHTML = '<p style="color: var(--danger);">Error de conexión al generar el resumen.</p>';
+  }
+}
+
+function closeAiSummaryModal() {
+  document.getElementById('aiSummaryModal').style.display = 'none';
+}
+
+checkAuthAndInit();
 
 checkAuthAndInit();

@@ -9,6 +9,7 @@ const appointmentRoutes = require('./routes/appointment.routes');
 const contactRoutes = require('./routes/contact.routes');
 const userRoutes = require('./routes/user.routes');
 const documentRoutes = require('./routes/document.routes');
+const aiRoutes = require('./routes/ai.routes');
 const { authenticateToken } = require('./middlewares/auth.middleware');
 const { errorHandler } = require('./middlewares/error.middleware');
 
@@ -41,6 +42,7 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/documents', documentRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.use(errorHandler);
 

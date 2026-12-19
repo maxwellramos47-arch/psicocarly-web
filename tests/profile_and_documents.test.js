@@ -13,26 +13,29 @@ describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
   const testRut = '12.345.678-9';
 
   const cleanup = async () => {
-    try {
-      const existingUser = await prisma.user.findFirst({
-        where: {
-          OR: [
-            { email: testUser.email },
-            { rut: testRut }
-          ]
-        }
-      });
+    const existingUsers = await prisma.user.findMany({
+      where: {
+        OR: [
+          { email: testUser.email },
+          { rut: testRut },
+          { email: { endsWith: '@test.cl' } }
+        ]
+      },
+      select: { id: true }
+    });
 
-      if (existingUser) {
-        await prisma.clinicalDocument.deleteMany({
-          where: { userId: existingUser.id }
-        });
-        await prisma.user.delete({
-          where: { id: existingUser.id }
-        });
-      }
-    } catch (_) {
-    }
+    const ids = existingUsers.map(u => u.id);
+    if (ids.length === 0) return;
+
+    await prisma.clinicalDocument.deleteMany({
+      where: { userId: { in: ids } }
+    });
+    await prisma.appointment.deleteMany({
+      where: { userId: { in: ids } }
+    });
+    await prisma.user.deleteMany({
+      where: { id: { in: ids } }
+    });
   };
 
   beforeAll(async () => {
@@ -50,12 +53,15 @@ describe('Suite de Perfil, Documentos y Rendimiento - PsicoCarly', () => {
     if (setCookieHeader) {
       authCookie = setCookieHeader.map(c => c.split(';')[0]).join('; ');
     }
-  });
+  }, 20000);
 
   afterAll(async () => {
-    await cleanup();
-    await prisma.$disconnect();
-  });
+    try {
+      await cleanup();
+    } finally {
+      await prisma.$disconnect();
+    }
+  }, 20000);
 
   it('Debe consultar el perfil del paciente sin exponer la contraseña', async () => {
     const res = await request(app)

@@ -4,7 +4,6 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 describe('Suite de Seguridad y Autenticación - PsicoCarly', () => {
-
   it('Debe rechazar registros con contraseñas de menos de 8 caracteres (400)', async () => {
     const res = await request(app)
       .post('/api/auth/register')
@@ -52,12 +51,22 @@ describe('Flujo de Recuperación de Contraseña (Forgot & Reset Password)', () =
   let validToken = '';
 
   const cleanupUser = async () => {
-    try {
-      await prisma.user.deleteMany({
-        where: { email: recoveryEmail }
-      });
-    } catch (_) {
-    }
+    const users = await prisma.user.findMany({
+      where: {
+        OR: [
+          { email: recoveryEmail },
+          { email: { endsWith: '@test.cl' } }
+        ]
+      },
+      select: { id: true }
+    });
+
+    const ids = users.map(u => u.id);
+    if (ids.length === 0) return;
+
+    await prisma.clinicalDocument.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.appointment.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
   };
 
   beforeAll(async () => {
@@ -70,12 +79,15 @@ describe('Flujo de Recuperación de Contraseña (Forgot & Reset Password)', () =
         email: recoveryEmail,
         password: originalPassword
       });
-  });
+  }, 20000);
 
   afterAll(async () => {
-    await cleanupUser();
-    await prisma.$disconnect();
-  });
+    try {
+      await cleanupUser();
+    } finally {
+      await prisma.$disconnect();
+    }
+  }, 20000);
 
   it('1. Debe aceptar la solicitud de recuperación y generar token en BD', async () => {
     const res = await request(app)

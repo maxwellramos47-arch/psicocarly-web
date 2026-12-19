@@ -25,7 +25,6 @@ const createAppointment = async (req, res, next) => {
     const data = createAppointmentSchema.parse(req.body);
     const appointmentDate = new Date(data.date);
 
-    // Validar fin de semana (0 = Domingo, 6 = Sábado en UTC)
     const dayOfWeek = appointmentDate.getUTCDay();
     if (dayOfWeek === 0 || dayOfWeek === 6) {
       return res.status(400).json({
